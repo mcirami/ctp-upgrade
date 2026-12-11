@@ -13,14 +13,11 @@
 
                     <div class="left_con01">
                         <p>
-                            <label class="value_span9">Affiliate</label>
-                            <select name="affiliate" v-model="selectedAffiliate" @change="handleAffiliateChange()"
-                                    :disabled="affiliates.length === 0">
-                                <option v-for="affiliate in affiliatesSorted" :value="affiliate.id"
-                                        v-text="affiliate.name + ' - ' + affiliate.id">
-                                </option>
+                            <label class="value_span9" for="affiliateSelect">Affiliate</label>
+                            <select name="affiliate" id="affiliateSelect" required disabled>
+                                <option value="">Loading affiliates…</option>
                             </select>
-                            <input type="text" v-model="affiliateSearchFilter" placeholder="Search affiliates..."
+                            <input type="text" id="affiliateSearch" placeholder="Search affiliates..."
                                    style="margin-top:10px;">
                         </p>
 
@@ -34,33 +31,31 @@
 
                         <span class="btn_yellow"> <input type="submit" name="button"
                                                          class="value_span6-2 value_span2 value_span1-2"
-                                                         value="Create Sale"/></span>
+                                                         id="createSaleButton" disabled value="Create Sale"/></span>
 
                     </div>
 
                     <div class="right_con01">
                         <p>
-                            <label class="value_span9">Offer</label>
-                            <select name="offer" id="offerSelect" :disabled="offers.length === 0">
-                                <option v-for="offer in offersSorted" :value="offer.id"
-                                        v-text="offer.name + ' - ' + offer.id">
-                                </option>
+                            <label class="value_span9" for="offerSelect">Offer</label>
+                            <select name="offer" id="offerSelect" required disabled>
+                                <option value="">Select an affiliate first</option>
                             </select>
-                            <input type="text" v-model="offerSearchFilter" placeholder="Search offers..."
+                            <input type="text" id="offerSearch" placeholder="Search offers..."
                                    style="margin-top:10px;">
                         </p>
 
                         <p>
                             <label class="value_span9">
-                                <input type="checkbox" class="fixCheckBox" id="customPayoutCheckBox"
-                                       v-model="customPayoutEnabled">Custom
+                                <input type="checkbox" class="fixCheckBox" id="customPayoutCheckBox">Custom
                                 Payout</label>
-                            <input :disabled="!customPayoutEnabled"
+                            <input disabled
                                    type="number" name="customPayout" id="customPayout"
                                    step="0.10"
                                    value="0.00">
                         </p>
                     </div>
+                    <p id="saleLoadStatus" role="status" aria-live="polite"></p>
                 </form>
             </div>
         </div>
@@ -78,52 +73,5 @@
 
             </script>
 
-            <script>
-                new Vue({
-                    el: '#root',
-
-                    data: {
-                        selectedAffiliate: 0,
-                        affiliates: [],
-                        offers: [],
-                        affiliateSearchFilter: '',
-                        offerSearchFilter: '',
-
-                        customPayoutEnabled: false,
-
-                    },
-
-                    mounted() {
-                        axios.get('/sales/affiliates').then(result => {
-                            this.affiliates = result.data;
-                        });
-                    },
-
-                    computed: {
-
-                        affiliatesSorted() {
-                            return this.affiliates.filter(item => {
-                                return item.name.toLowerCase().indexOf(this.affiliateSearchFilter.toLowerCase()) !== -1 || item.id.toString().indexOf(this.affiliateSearchFilter) !== -1;
-                            });
-                        },
-
-                        offersSorted() {
-                            return this.offers.filter(item => {
-                                return item.name.toLowerCase().indexOf(this.offerSearchFilter.toLowerCase()) !== -1 || item.id.toString().indexOf(this.offerSearchFilter) !== -1;
-                            });
-                        },
-
-                    },
-
-                    methods: {
-                        handleAffiliateChange() {
-                            this.offers = [];
-                            axios.get('/sales/affiliate-offers/' + this.selectedAffiliate).then(result => {
-                                this.offers = result.data;
-                            });
-                        },
-                    },
-
-                });
-            </script>
+            <script src="{{ $webroot }}js/manual-sale.js?v=1"></script>
 @endsection

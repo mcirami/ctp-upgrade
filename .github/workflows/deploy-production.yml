@@ -1,0 +1,60 @@
+name: Deploy Money Lovers production
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: production-forge
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test manual-sale selection
+        run: node --test tests/manual-sale.test.cjs
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FORGE_DEPLOY_HOOK: ${{ secrets.FORGE_DEPLOY_HOOK }}
+      EXPECTED_COMMIT: ${{ github.sha }}
+    steps:
+      - name: Trigger the replacement server
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$FORGE_DEPLOY_HOOK"
+          curl --fail --silent --show-error --max-time 30 --request POST --get \
+            --data-urlencode "commit=$EXPECTED_COMMIT" \
+            --data-urlencode "forge_deploy_commit=$EXPECTED_COMMIT" \
+            --output /tmp/forge-trigger-response "$FORGE_DEPLOY_HOOK"
+      - name: Verify the activated release and login
+        shell: bash
+        run: |
+          set -euo pipefail
+          deadline=$(( $(date +%s) + 660 ))
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            if curl --fail --silent --show-error --max-time 10 \
+              "https://stats.moneylovers.com/__forge-deployment.json?commit=$EXPECTED_COMMIT&check=$(date +%s)" \
+              --output /tmp/forge-release.json; then
+              actual=$(jq -r '.commit // empty' /tmp/forge-release.json 2>/dev/null || true)
+              if [ "$actual" = "$EXPECTED_COMMIT" ]; then
+                curl --fail --silent --show-error --max-time 20 \
+                  https://stats.moneylovers.com/login --output /tmp/forge-login.html
+                grep -q 'Money Lovers' /tmp/forge-login.html
+                echo "Production release verified: $EXPECTED_COMMIT"
+                exit 0
+              fi
+            fi
+            sleep 5
+          done
+          echo 'Forge deployment did not activate the expected healthy release in time.' >&2
+          exit 1
