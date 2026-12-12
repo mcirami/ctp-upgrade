@@ -1,0 +1,61 @@
+name: Deploy Galaxy production through Forge
+on:
+  push:
+    branches: [galaxy_web_revenue]
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: galaxy-production-forge
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/galaxy_web_revenue'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - network: Galaxy 2
+            domain: galaxywebrevenue2.com
+            hook_secret: FORGE_DEPLOY_HOOK_GALAXY2
+          - network: Galaxy 4
+            domain: galaxywebrevenue4.com
+            hook_secret: FORGE_DEPLOY_HOOK_GALAXY4
+    name: Deploy ${{ matrix.network }}
+    env:
+      FORGE_DEPLOY_HOOK: ${{ secrets[matrix.hook_secret] }}
+      EXPECTED_COMMIT: ${{ github.sha }}
+      DOMAIN: ${{ matrix.domain }}
+    steps:
+      - name: Trigger the matching replacement server
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$FORGE_DEPLOY_HOOK"
+          curl --fail --silent --show-error --max-time 30 --request POST --get \
+            --data-urlencode "commit=$EXPECTED_COMMIT" \
+            --data-urlencode "forge_deploy_commit=$EXPECTED_COMMIT" \
+            --output /tmp/forge-trigger-response "$FORGE_DEPLOY_HOOK"
+      - name: Verify the exact release and login
+        shell: bash
+        run: |
+          set -euo pipefail
+          deadline=$(( $(date +%s) + 660 ))
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            if curl --fail --silent --show-error --max-time 10 \
+              "https://$DOMAIN/__forge-deployment.json?commit=$EXPECTED_COMMIT&check=$(date +%s)" \
+              --output /tmp/forge-release.json; then
+              actual=$(jq -r '.commit // empty' /tmp/forge-release.json 2>/dev/null || true)
+              if [ "$actual" = "$EXPECTED_COMMIT" ]; then
+                curl --fail --silent --show-error --max-time 20 \
+                  "https://$DOMAIN/login" --output /tmp/forge-login.html
+                grep -q 'type="password"' /tmp/forge-login.html
+                echo "Production release verified for $DOMAIN: $EXPECTED_COMMIT"
+                exit 0
+              fi
+            fi
+            sleep 5
+          done
+          echo 'Forge did not activate the expected healthy release in time.' >&2
+          exit 1
