@@ -18,15 +18,18 @@ jobs:
         include:
           - network: Galaxy 2
             domain: galaxywebrevenue2.com
+            origin_ip: 174.138.65.87
             hook_secret: FORGE_DEPLOY_HOOK_GALAXY2
           - network: Galaxy 4
             domain: galaxywebrevenue4.com
+            origin_ip: 64.225.14.199
             hook_secret: FORGE_DEPLOY_HOOK_GALAXY4
     name: Deploy ${{ matrix.network }}
     env:
       FORGE_DEPLOY_HOOK: ${{ secrets[matrix.hook_secret] }}
       EXPECTED_COMMIT: ${{ github.sha }}
       DOMAIN: ${{ matrix.domain }}
+      ORIGIN_IP: ${{ matrix.origin_ip }}
     steps:
       - name: Trigger the matching replacement server
         shell: bash
@@ -37,18 +40,18 @@ jobs:
             --data-urlencode "commit=$EXPECTED_COMMIT" \
             --data-urlencode "forge_deploy_commit=$EXPECTED_COMMIT" \
             --output /tmp/forge-trigger-response "$FORGE_DEPLOY_HOOK"
-      - name: Verify the exact release and login
+      - name: Verify the exact origin release and login
         shell: bash
         run: |
           set -euo pipefail
           deadline=$(( $(date +%s) + 660 ))
           while [ "$(date +%s)" -lt "$deadline" ]; do
-            if curl --fail --silent --show-error --max-time 10 \
+            if curl --fail --silent --show-error --max-time 10 --resolve "$DOMAIN:443:$ORIGIN_IP" \
               "https://$DOMAIN/__forge-deployment.json?commit=$EXPECTED_COMMIT&check=$(date +%s)" \
               --output /tmp/forge-release.json; then
               actual=$(jq -r '.commit // empty' /tmp/forge-release.json 2>/dev/null || true)
               if [ "$actual" = "$EXPECTED_COMMIT" ]; then
-                curl --fail --silent --show-error --max-time 20 \
+                curl --fail --silent --show-error --max-time 20 --resolve "$DOMAIN:443:$ORIGIN_IP" \
                   "https://$DOMAIN/login" --output /tmp/forge-login.html
                 grep -q 'type="password"' /tmp/forge-login.html
                 echo "Production release verified for $DOMAIN: $EXPECTED_COMMIT"
