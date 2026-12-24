@@ -33,13 +33,7 @@
                         </p>
                     @endif
 
-                    @if ($userType == 2)
-                        <p><span class = "lft value_span9">Your Signup Link:</span>
-                        <p>
-                            <span id = "pb1" class = "rt blue_txt">{{ $domain . $userId}}</span>
-                            <button onclick = "copyToClipboard(getElementById('pb1'));" class = 'copy_text value_span6 value_span5'>Click To Copy Link</button>
-                        </p>
-                    @endif
+                    
 
 
                     <div class = "com_acc">
