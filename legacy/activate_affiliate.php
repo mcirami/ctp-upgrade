@@ -56,25 +56,25 @@ $create->dumpPermissionsToJavascript();
 					<p>
 						<label class = "value_span9">First Name</label>
 						
-						<input readonly type = "text" class = "form-control" name = "first_name" maxlength = "155" value = "<?= $affiliate->first_name ?>"
+						<input readonly type = "text" class = "form-control" name = "first_name" maxlength = "155" value = "<?= htmlspecialchars((string) $affiliate->first_name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
 							   id = "first_name"/>
 					</p>
 					<p>
 						<label class = "value_span9">Last Name</label>
 						
-						<input readonly type = "text" class = "form-control" name = "last_name" maxlength = "155" value = "<?= $affiliate->last_name ?>"
+						<input readonly type = "text" class = "form-control" name = "last_name" maxlength = "155" value = "<?= htmlspecialchars((string) $affiliate->last_name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
 							   id = "last_name"/>
 					</p>
 					<p>
 						<label class = "value_span9">Email</label>
 						
-						<input readonly type = "text" class = "form-control input-sm" name = "email" maxlength = "155" value = "<?= $affiliate->email ?>"
+						<input readonly type = "text" class = "form-control input-sm" name = "email" maxlength = "155" value = "<?= htmlspecialchars((string) $affiliate->email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
 							   id = "email"/>
 					</p>
 					<p>
 						<label class = "value_span9">Company</label>
 						<!-- TODO Link Referrer Payout -->
-						<input readonly type = "text" class = "form-control" name = "company_name" minlength = "5" maxlength = "255" value = "<?= $affiliate->company_name ?>"
+						<input readonly type = "text" class = "form-control" name = "company_name" minlength = "5" maxlength = "255" value = "<?= htmlspecialchars((string) $affiliate->company_name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
 							   value = "" id = "company_name"/>
 					</p>
 					<p>
@@ -90,7 +90,7 @@ $create->dumpPermissionsToJavascript();
 					<p>
 						<label class = "value_span9">Username</label>
 						
-						<input readonly type = "text" class = "form-control" name = "user_name" maxlength = "155" value = "<?= $affiliate->user_name ?>"
+						<input readonly type = "text" class = "form-control" name = "user_name" maxlength = "155" value = "<?= htmlspecialchars((string) $affiliate->user_name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
 							   id = "user_name"/>
 					</p>
 					

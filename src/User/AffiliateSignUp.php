@@ -15,6 +15,7 @@ use LeadMax\TrackYourStats\System\Connection;
 class AffiliateSignUp
 {
     private $db = false;
+    private bool $signupAuthorized = false;
 
     public $status = "IDLE";
 
@@ -34,8 +35,15 @@ class AffiliateSignUp
 
     public function __construct()
     {
+        $authorization = SignupProtection::authorize();
+        if ($authorization !== 'AUTHORIZED') {
+            $this->setResult($authorization);
+            return;
+        }
+
         if ($this->checkRequiredFields()) {
             if ($this->userNameOrEmailExists($_POST["tys_username"], $_POST["tys_email"]) == false) {
+                $this->signupAuthorized = true;
                 if ($this->registerUser()) {
                     $this->setResult(self::SUCCESS);
                 } else {
@@ -94,6 +102,11 @@ class AffiliateSignUp
 
     public function registerUser()
     {
+        if (!$this->signupAuthorized || !SignupProtection::enabled()) {
+            return false;
+        }
+        $this->signupAuthorized = false;
+
 
         $user_name = $_POST["tys_username"];
         $password = password_hash($_POST["tys_password"], PASSWORD_DEFAULT);
@@ -102,14 +115,9 @@ class AffiliateSignUp
         $lastName = $this->getP("tys_last_name");
         $telegram = $this->getP("tys_telegram");
         $company_name = $this->getP("tys_company_name");
-
-		if ($this->getP("mid") != "") {
-			$mid = intval($this->getP("mid"));
-			$status = 1;
-		} else {
-			$mid = 1;
-			$status = 0;
-		}
+        // A referral URL or submitted status never authorizes activation.
+        $mid = 1;
+        $status = 0;
 
         $email = $_POST["tys_email"];
 
@@ -140,10 +148,6 @@ INSERT INTO rep (first_name, last_name, email, user_name, password, status, refe
 
 			$id = $db->lastInsertId();
 	        self::notifyUsersOfRegistration($db->lastInsertId());
-
-	        if ($mid != 1) {
-		        \LeadMax\TrackYourStats\User\Create::activateAffiliate( $id, $mid );
-	        }
 
             return true;
         } else {

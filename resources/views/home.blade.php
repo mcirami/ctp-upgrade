@@ -29,7 +29,7 @@
                         </p>
                     @endif
 
-                    @if ($userType == 2)
+                    @if ($userType == 2 && \LeadMax\TrackYourStats\User\SignupProtection::enabled())
                         <p><span class = "lft value_span9">Your Signup Link:</span>
                         <p>
                             <span id = "pb1" class = "rt blue_txt">{{ $domain . $userId}}</span>

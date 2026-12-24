@@ -47,17 +47,18 @@ $users = \LeadMax\TrackYourStats\User\AffiliateSignUp::queryFetchPendingAffiliat
 				</thead>
 				<tbody>
 				<?php
-				foreach ($users as $user)
+				$escapeSignupField = static fn ($value) => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                foreach ($users as $user)
 				{
 					echo "<tr>";
-					echo "<td>{$user->idrep}</td>";
-					echo "<td>{$user->user_name}</td>";
-					echo "<td>{$user->first_name}</td>";
-					echo "<td>{$user->last_name}</td>";
-					echo "<td>{$user->email}</td>";
+					echo '<td>' . $escapeSignupField($user->idrep) . '</td>';
+					echo '<td>' . $escapeSignupField($user->user_name) . '</td>';
+					echo '<td>' . $escapeSignupField($user->first_name) . '</td>';
+					echo '<td>' . $escapeSignupField($user->last_name) . '</td>';
+					echo '<td>' . $escapeSignupField($user->email) . '</td>';
 					echo "<td>".e($user->telegram)."</td>";
-					echo "<td>{$user->company_name}</td>";
-					echo "<td>{$user->rep_timestamp}</td>";
+					echo '<td>' . $escapeSignupField($user->company_name) . '</td>';
+					echo '<td>' . $escapeSignupField($user->rep_timestamp) . '</td>';
 					echo "<td><a target='_blank' class='btn btn-sm value_span5-1 value_span2 value_span4' href='activate_affiliate.php?id={$user->idrep}'>Activate</a></td>";
 					echo "</tr>";
 				}

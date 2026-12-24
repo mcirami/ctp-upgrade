@@ -7,9 +7,24 @@
  */
 
 
+if (!\LeadMax\TrackYourStats\User\SignupProtection::enabled()) {
+    http_response_code(403);
+    header('Cache-Control: no-store');
+    echo '<h1>Registration is closed</h1><p>Contact your network manager for an account.</p><a href="/login">Sign in</a>';
+    return;
+}
+if (!\LeadMax\TrackYourStats\User\SignupProtection::ready()) {
+    http_response_code(503);
+    header('Cache-Control: no-store');
+    echo '<h1>Registration is temporarily unavailable</h1><p>Please contact your network manager.</p>';
+    return;
+}
+header('Cache-Control: no-store');
+$signupToken = \LeadMax\TrackYourStats\User\SignupProtection::formToken();
+
 $webroot = getWebRoot();
 
-$mid = (isset($_GET["mid"]) && $_GET["mid"] != "") ? $_GET["mid"] : "";
+$mid = isset($_GET["mid"]) && is_scalar($_GET["mid"]) ? (string) max(0, (int) $_GET["mid"]) : "";
 
 ?>
 
@@ -49,6 +64,7 @@ $mid = (isset($_GET["mid"]) && $_GET["mid"] != "") ? $_GET["mid"] : "";
 	
 	
 	<title><?php echo \LeadMax\TrackYourStats\System\Company::loadFromSession()->getShortHand(); ?></title>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body style = "background-color:#EAEEF1;">
 <div class = "top_sec value_span1">
@@ -96,6 +112,9 @@ $mid = (isset($_GET["mid"]) && $_GET["mid"] != "") ? $_GET["mid"] : "";
 		<div class = "com_acc">
 			
 			<form action = "/" id = "signUpForm">
+                <input type="hidden" name="signup_token" value="<?= htmlspecialchars($signupToken, ENT_QUOTES, 'UTF-8') ?>">
+                <div style="position:absolute;left:-10000px" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+                <p>Your application will need approval before you can sign in.</p>
 				<div class = "left_con01">
 					<div class = "heading_holder">
 						<h3 class = " value_span9">Sign Up</h3>
@@ -161,7 +180,8 @@ $mid = (isset($_GET["mid"]) && $_GET["mid"] != "") ? $_GET["mid"] : "";
 					
 					
 					<span class = "btn_yellow" style = "color:#1D4C9E;">
-						<input type = "submit" name = "button" class="rounded-5 value_span5-1 value_span2 value_span4" value = "Sign Up"/>
+						<div class="cf-turnstile" data-sitekey="<?= htmlspecialchars((string) config('signup.site_key'), ENT_QUOTES, 'UTF-8') ?>" data-action="affiliate_signup"></div>
+                        <input type = "submit" name = "button" class="rounded-5 value_span5-1 value_span2 value_span4" value = "Sign Up"/>
 					</span>
 				
 				</div>
@@ -200,12 +220,19 @@ $mid = (isset($_GET["mid"]) && $_GET["mid"] != "") ? $_GET["mid"] : "";
 			
 			switch (responseCode) {
 				case "SUCCESS"    :
-					let mid = '<?php echo $mid; ?>';
-					mid = mid === "" ? "" : '?mid=true';
-
-					window.location = 'signup_success.php' + mid;
+					window.location = 'signup_success.php?pending=1';
 					break;
 				
+                case "REGISTRATION_CLOSED":
+                    notify("Registration is closed. Please contact your network manager.", 'warning'); break;
+                case "RATE_LIMITED":
+                    notify("Too many attempts. Please try again later or contact your network manager.", 'warning'); break;
+                case "HUMAN_CHECK_FAILED":
+                    notify("Please complete the human verification and try again.", 'warning'); break;
+                case "INVALID_REQUEST":
+                    notify("Please refresh this page and check your details before trying again.", 'warning'); break;
+                case "SIGNUP_UNAVAILABLE":
+                    notify("Registration is temporarily unavailable. Please contact your network manager.", 'warning'); break;
 				case "USERNAME_OR_EMAIL_EXISTS" :
 					notify("The username or email you entered already exists in the system.", 'warning');
 					break;
@@ -247,9 +274,15 @@ $mid = (isset($_GET["mid"]) && $_GET["mid"] != "") ? $_GET["mid"] : "";
 				data: postData,
 				success: function (responseData, textStatus, jqXHR) {
 					handleResponse(responseData);
+                    const nextToken = jqXHR.getResponseHeader('X-Signup-Token');
+                    if (nextToken) document.querySelector('[name="signup_token"]').value = nextToken;
+                    if (window.turnstile) window.turnstile.reset();
 				},
 				error: function (jqXHR, textStatus, errorThrown) {
-					alert(errorThrown);
+					handleResponse(jqXHR.responseText || 'SIGNUP_UNAVAILABLE');
+                    const nextToken = jqXHR.getResponseHeader('X-Signup-Token');
+                    if (nextToken) document.querySelector('[name="signup_token"]').value = nextToken;
+                    if (window.turnstile) window.turnstile.reset();
 				}
 			});
 		});

@@ -16,6 +16,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Test public signup protections
+        run: php tests/security/public-signup-protection.php
       - name: Test account-update authorization
         run: php tests/security/god-account-update-authorization.php
       - name: Test manual-sale selection
